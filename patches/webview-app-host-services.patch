@@ -1,14 +1,20 @@
 --- a/webview/assets/async/952782.9d28e6f4fa.js
 +++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -407913,7 +407913,10 @@
+@@ -407900,9 +407900,14 @@
+     var q = n("ay3C"),
        W = n("GaA7");
      async function K() {
-       ((0, W.setAppHost)((0, q.o)(Y)),
+-      ((0, W.setAppHost)((0, q.o)(Y)),
 -        (0, W.setAppServices)(await W.appHost.services),
-+        (0, W.setAppServices)({
-+          ...(await W.appHost.services),
-+          ...window.__ELECTRON_SHIM__?.services,
-+        }),
-         await (0, s.y5)(W.appServices.remoteConnections));
+-        await (0, s.y5)(W.appServices.remoteConnections));
++      (0, W.setAppHost)((0, q.o)(Y));
++      const shim = window.__ELECTRON_SHIM__;
++      const services = {
++        ...(await W.appHost.services),
++        ...shim?.services,
++      };
++      (0, W.setAppServices)(shim?.wrapServices?.(services) ?? services);
++      await (0, s.y5)(W.appServices.remoteConnections);
        let e = await W.appServices.executionHosts?.getDefaultHost();
        ((0, a.GN)(e),
+         W.appHost.onRpcBroken(
