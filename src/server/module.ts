@@ -16,6 +16,10 @@ export function installModuleAliasHook(): void {
     parent: NodeModule | undefined,
     isMain: boolean,
   ): unknown {
+    if (request === "original-fs") {
+      return originalLoad.call(this, "node:fs", parent, isMain);
+    }
+
     if (request === "electron") {
       return originalLoad.call(this, path.resolve(
         path.resolve(__dirname, "../.."),

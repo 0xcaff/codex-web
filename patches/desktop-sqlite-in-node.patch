@@ -1,0 +1,12 @@
+--- a/.vite/build/sqlite-writer.js
++++ b/.vite/build/sqlite-writer.js
+@@ -26580,7 +26580,8 @@
+         if (null != this.#ee) return this.#ee;
+         let t = (function (e) {
+           let t, r, n;
+-          return process.versions.electron
++          // The web host packages a Node-compatible better-sqlite3 addon.
++          return typeof require("better-sqlite3") === "function"
+             ? aj
+               ? aj
+               : (aj = aQ(

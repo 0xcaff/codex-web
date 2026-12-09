@@ -1,10 +1,10 @@
---- a/webview/assets/app-initial-6350d04672d0.js
-+++ b/webview/assets/app-initial-6350d04672d0.js
-@@ -144501,6 +144501,7 @@
-     n = rpe(e.appVersion),
-     r = e.buildFlavor !== `prod`;
-   (E1n({
-+    enabled: !1,
-     beforeBreadcrumb: CLe,
-     beforeSend: pNe,
-     dsn: e.dsn,
+--- a/webview/assets/async/952782.9d28e6f4fa.js
++++ b/webview/assets/async/952782.9d28e6f4fa.js
+@@ -413628,6 +413628,7 @@
+           delete e.initialScope,
+           t(e));
+       })({
++        enabled: !1,
+         beforeBreadcrumb: n2.SKH,
+         beforeSend: (e, t) => ((0, n6.w)(e), (0, n4.tM)(e, t)),
+         stackParser: (e, ...t) => tG((0, n6.L)(e), ...t),

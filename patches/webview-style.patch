@@ -1,6 +1,6 @@
 --- a/webview/index.html
 +++ b/webview/index.html
-@@ -131,6 +131,11 @@
+@@ -192,6 +192,11 @@
          }
        }
      </style>
@@ -9,6 +9,6 @@
 +        --spacing-token-safe-header-left: 0px;
 +      }
 +    </style>
-     <script
-       type="module"
-       crossorigin
+     <meta
+       name="codex-primary-runtime-preload"
+       content="/assets/async/952782.9d28e6f4fa.js"
