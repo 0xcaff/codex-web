@@ -1,6 +1,15 @@
 --- a/webview/index.html
 +++ b/webview/index.html
-@@ -192,6 +192,11 @@
+@@ -140,6 +140,8 @@
+         position: relative;
+         width: 56px;
+         height: 56px;
++        /* Keep the wide shimmer inside the clip's reference box in Firefox. */
++        overflow: hidden;
+         background: var(--startup-logo-shimmer-base);
+         clip-path: url("#startup-logo-shape");
+       }
+@@ -192,6 +194,11 @@
          }
        }
      </style>
