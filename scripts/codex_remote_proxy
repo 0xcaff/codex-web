@@ -19,10 +19,10 @@ fi
 shift
 
 # Desktop reads startup requirements before opening its long-lived connection.
-# This command must print JSON and exit, so run it with the real CLI and retain
-# config overrides and startup flags, including the optional sign-out flag.
+# Run both the one-shot config command and the startup OAuth RPC helper with
+# the real CLI, preserving config overrides and startup flags.
 for arg in "$@"; do
-  if [[ "$arg" == "--print-startup-config" ]]; then
+  if [[ "$arg" == "--print-startup-config" || "$arg" == "--startup-oauth" ]]; then
     exec codex "${original_args[@]}"
   fi
 done
