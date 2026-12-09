@@ -17,6 +17,7 @@ import Fastify from "fastify";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { installModuleAliasHook } from "./module";
+import { installElectronProcessVersions } from "./electron/process-versions";
 import { serialize, deserialize } from "@ungap/structured-clone";
 import {
   MessagePortBridge,
@@ -308,28 +309,7 @@ async function getWorkspaceDirectoryEntries({
 
 function ensureElectronLikeProcessContext(): void {
   process.env.BUILD_FLAVOR = "prod";
-
-  const versions = process.versions as NodeJS.ProcessVersions & {
-    chrome?: string;
-    electron?: string;
-  };
-  if (!versions.electron) {
-    Object.defineProperty(versions, "electron", {
-      value: "41.2.0",
-      configurable: true,
-      enumerable: true,
-      writable: false,
-    });
-  }
-  if (!versions.chrome) {
-    // Upstream uses the bundled Chromium version for HTTP client hints.
-    Object.defineProperty(versions, "chrome", {
-      value: "157.0.8103.78",
-      configurable: true,
-      enumerable: true,
-      writable: false,
-    });
-  }
+  installElectronProcessVersions();
 
   const processWithElectronFields = process as NodeJS.Process & {
     getSystemVersion?: () => string;

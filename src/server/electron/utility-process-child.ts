@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { installModuleAliasHook } from "../module";
 import { MessagePortBridge, type PortMessage } from "./message-port";
+import { installElectronProcessVersions } from "./process-versions";
 import type { UtilityPacket } from "./utility-process";
 
 function send(packet: UtilityPacket): void {
@@ -50,5 +51,6 @@ process.once("disconnect", () => {
 const entrypoint = process.argv[2];
 if (!entrypoint) throw new Error("Missing utility process entrypoint");
 process.argv.splice(1, 1);
+installElectronProcessVersions();
 installModuleAliasHook();
 require(entrypoint);

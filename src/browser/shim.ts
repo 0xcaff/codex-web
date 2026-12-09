@@ -1,4 +1,5 @@
 import { serialize, deserialize } from "@ungap/structured-clone";
+import electronVersions from "../electron-versions.json";
 import {
   mapBrowserPathToInitialRoute,
   mapMemoryPathToBrowserPath,
@@ -445,9 +446,7 @@ Object.assign(globalThis, {
     argv: [],
     arch: "arm64",
     platform: "darwin",
-    versions: {
-      electron: "41.2.0",
-    },
+    versions: { ...electronVersions },
   },
 });
 
