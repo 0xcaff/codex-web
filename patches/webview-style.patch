@@ -1,6 +1,15 @@
 --- a/webview/index.html
 +++ b/webview/index.html
-@@ -131,6 +131,11 @@
+@@ -140,6 +140,8 @@
+         position: relative;
+         width: 56px;
+         height: 56px;
++        /* Keep the wide shimmer inside the clip's reference box in Firefox. */
++        overflow: hidden;
+         background: var(--startup-logo-shimmer-base);
+         clip-path: url("#startup-logo-shape");
+       }
+@@ -192,6 +194,11 @@
          }
        }
      </style>
@@ -9,6 +18,6 @@
 +        --spacing-token-safe-header-left: 0px;
 +      }
 +    </style>
-     <script
-       type="module"
-       crossorigin
+     <meta
+       name="codex-primary-runtime-preload"
+       content="/assets/async/952782.9d28e6f4fa.js"

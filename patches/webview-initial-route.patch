@@ -1,34 +1,37 @@
---- a/webview/assets/app-initial-6350d04672d0.js
-+++ b/webview/assets/app-initial-6350d04672d0.js
-@@ -75630,7 +75630,7 @@
-   return Ch(hzt, void 0) !== void 0;
- }
- function czt() {
--  return !0;
-+  return window.__ELECTRON_SHIM__.initialSidebarState;
- }
- function lzt(e) {
-   return e === `/settings` || !!e?.startsWith(`/settings/`);
-@@ -324142,12 +324142,19 @@
-     ? (i = t[1])
-     : ((i = () =>
-         RNe([{ path: `*`, Component: qHa, ErrorBoundary: JHa }], {
--          initialEntries: r,
-+          initialEntries: r ?? [window.__ELECTRON_SHIM__.initialRoute],
-         })),
-       (t[0] = r),
-       (t[1] = i));
--  let [a] = (0, XHa.useState)(i),
--    o;
-+  let [a] = (0, XHa.useState)(i);
-+  (0, XHa.useEffect)(() =>
-+    a.subscribe((state) => {
-+      window.__ELECTRON_SHIM__.onMemoryNavigationChanged({
-+        action: state.historyAction,
-+        location: state.location,
-+      });
-+    }), [a]);
-+  let o;
-   t[2] === a
-     ? (o = t[3])
-     : ((o = (0, ZHa.jsx)(sHa, { router: a, useTransitions: !1 })),
+--- a/webview/assets/async/952782.9d28e6f4fa.js
++++ b/webview/assets/async/952782.9d28e6f4fa.js
+@@ -108918,7 +108918,10 @@
+                 },
+               ];
+             return (
+-              (e = new f(C, (e) => (0, _.UQ)(b, e))),
++              (e = new f(
++                C ?? [window.__ELECTRON_SHIM__.initialRoute],
++                (e) => (0, _.UQ)(b, e),
++              )),
+               (n = (t = (0, o.aE)({
+                 history: e,
+                 routes: i,
+@@ -108935,6 +108938,13 @@
+         : (t = A[2]);
+       let [O] = (0, s.useState)(t),
+         { router: R, history: N } = O;
++      (0, s.useEffect)(() =>
++        R.subscribe((state) => {
++          window.__ELECTRON_SHIM__.onMemoryNavigationChanged({
++            action: state.historyAction,
++            location: state.location,
++          });
++        }), [R]);
+       if (
+         (A[3] !== S || A[4] !== R
+           ? ((n = () => (0, p.D8)(R, void 0, !1, S)),
+@@ -134105,7 +134115,7 @@
+       return void 0 !== (0, g.TB)(A, void 0);
+     }
+     function eu() {
+-      return !0;
++      return window.__ELECTRON_SHIM__.initialSidebarState;
+     }
+     function ed() {
+       return !0;

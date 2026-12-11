@@ -1,20 +1,30 @@
 --- a/.vite/build/worker.js
 +++ b/.vite/build/worker.js
-@@ -120541,6 +120541,7 @@
-   let r = dP(e.appVersion),
-     i = e.buildFlavor !== `prod`;
-   (Ub({
-+    enabled: !1,
-     dsn: e.dsn,
-     transport: (e) => {
-       let t = xu(e.bufferSize ?? 64);
---- a/.vite/build/bootstrap-CooIJpZm.js
-+++ b/.vite/build/bootstrap-CooIJpZm.js
-@@ -19758,6 +19758,7 @@
-   r && (s = +!!o);
-   let c = ve(n.version);
-   (uw({
-+    enabled: !1,
-     ipcMode: wx.Classic,
-     dsn: zw.dsn,
-     transport: zC(Nw(t)),
+@@ -63068,6 +63068,7 @@
+                           },
+                         }))(),
+                       ),
++                    enabled: !1,
+                     dsn: n.dsn,
+                     transport: (e) => {
+                       let t = y1(e.bufferSize ?? 64);
+--- a/.vite/build/early-bootstrap-404-177788d91b0141f3.js
++++ b/.vite/build/early-bootstrap-404-177788d91b0141f3.js
+@@ -55144,6 +55144,7 @@
+         m && (r = +!!_);
+         let E = (0, o.nVh)(f.version);
+         (a.Ts({
++          enabled: !1,
+           ipcMode: a.QU.Classic,
+           dsn: S.dsn,
+           transport: a.l_((e) =>
+--- a/.vite/build/app-server-host.js
++++ b/.vite/build/app-server-host.js
+@@ -139772,6 +139772,7 @@
+                               },
+                             }))(),
+                           ),
++                        enabled: !1,
+                         dsn: n.dsn,
+                         transport: (e) => {
+                           let t = VZ(e.bufferSize ?? 64);
