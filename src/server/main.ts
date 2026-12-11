@@ -23,7 +23,6 @@ import {
   MessagePortBridge,
   type MessagePortMain,
 } from "./electron/message-port";
-import { registerBrowserDownloads } from "./browser-downloads";
 
 type ServerOptions = {
   host: string;
@@ -165,7 +164,6 @@ type RendererWindow = {
 };
 
 type IpcMainBridgeState = {
-  prepareBrowserDownload?: ReturnType<typeof registerBrowserDownloads>;
   postToRenderer?: (
     webContentsId: number,
     channel: string,
@@ -335,7 +333,6 @@ function ensureElectronLikeProcessContext(): void {
 async function startIpcBridgeServer(options: ServerOptions): Promise<void> {
   const bridgeState = getIpcMainBridgeState();
   const app = Fastify({ logger: false });
-  bridgeState.prepareBrowserDownload = registerBrowserDownloads(app);
   const websocketServer = new WebSocketServer({ noServer: true });
 
   await app.register(fastifyMultipart, {

@@ -1,25 +1,14 @@
 --- a/webview/assets/async/952782.9d28e6f4fa.js
 +++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -407912,9 +407912,19 @@
-     var q = n("ay3C"),
+@@ -407913,7 +407913,10 @@
        W = n("GaA7");
      async function K() {
--      ((0, W.setAppHost)((0, q.o)(Y)),
+       ((0, W.setAppHost)((0, q.o)(Y)),
 -        (0, W.setAppServices)(await W.appHost.services),
--        await (0, s.y5)(W.appServices.remoteConnections));
-+      (0, W.setAppHost)((0, q.o)(Y));
-+      const hostServices = await W.appHost.services;
-+      const { workspaceFiles: browserFiles, ...browserServices } =
-+        window.__ELECTRON_SHIM__?.services ?? {};
-+      const hostFiles = hostServices.workspaceFiles;
-+      const workspaceFiles =
-+        browserFiles?.saveCopy && hostFiles?.saveCopy
-+          ? Object.create(hostFiles, {
-+              saveCopy: { value: browserFiles.saveCopy.bind(null, hostFiles) },
-+            })
-+          : hostFiles;
-+      (0, W.setAppServices)({ ...hostServices, ...browserServices, workspaceFiles });
-+      await (0, s.y5)(W.appServices.remoteConnections);
++        (0, W.setAppServices)({
++          ...(await W.appHost.services),
++          ...window.__ELECTRON_SHIM__?.services,
++        }),
+         await (0, s.y5)(W.appServices.remoteConnections));
        let e = await W.appServices.executionHosts?.getDefaultHost();
        ((0, a.GN)(e),
-         W.appHost.onRpcBroken(
