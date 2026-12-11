@@ -114,6 +114,26 @@ someone with access to the web ui may be able to:
   - editor sidepanel
   - transcription
 
+### browser visualizations
+
+Interactive visualizations need a separate hostname for their sandbox. Set
+`CODEX_WEB_PUBLIC_ORIGIN` to the browser-facing Codex Web origin and
+`CODEX_WEB_VISUALIZATION_SANDBOX_ORIGIN` to the sandbox origin. For a hosted
+deployment, route both HTTPS origins to the same Codex Web server and have the
+reverse proxy preserve the incoming `Host` header. Use a dedicated sandbox
+hostname that shares no application or reverse-proxy authentication cookies
+with Codex Web. The sandbox hostname serves only the visualization runtime.
+
+For local use, use `localhost` for the chat and `127.0.0.1` for the sandbox:
+
+```bash
+CODEX_WEB_PUBLIC_ORIGIN=http://localhost:8214 \
+CODEX_WEB_VISUALIZATION_SANDBOX_ORIGIN=http://127.0.0.1:8214 \
+codex-web
+```
+
+Open <http://localhost:8214> to use the app.
+
 ## roadmap
 
 some parts of the desktop experience are not wired up yet:

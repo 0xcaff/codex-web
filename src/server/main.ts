@@ -16,6 +16,7 @@ import { WebSocket, WebSocketServer } from "ws";
 import Fastify from "fastify";
 import fastifyMultipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
+import { registerVisualizationSandbox } from "./visualization-sandbox";
 import { installModuleAliasHook } from "./module";
 import { installElectronProcessVersions } from "./electron/process-versions";
 import { serialize, deserialize } from "@ungap/structured-clone";
@@ -333,6 +334,7 @@ function ensureElectronLikeProcessContext(): void {
 async function startIpcBridgeServer(options: ServerOptions): Promise<void> {
   const bridgeState = getIpcMainBridgeState();
   const app = Fastify({ logger: false });
+  const visualizationSandbox = registerVisualizationSandbox(app);
   const websocketServer = new WebSocketServer({ noServer: true });
 
   await app.register(fastifyMultipart, {
@@ -401,7 +403,13 @@ async function startIpcBridgeServer(options: ServerOptions): Promise<void> {
     const requestUrl = request.url ?? "/";
     const host = request.headers.host ?? "localhost";
     const url = new URL(requestUrl, `http://${host}`);
-    if (url.pathname !== "/__backend/ipc") {
+    if (
+      url.pathname !== "/__backend/ipc" ||
+      (visualizationSandbox &&
+        (host.toLowerCase() === visualizationSandbox.sandboxOrigin.host ||
+          (request.headers.origin &&
+            request.headers.origin !== visualizationSandbox.appOrigin.origin)))
+    ) {
       socket.destroy();
       return;
     }

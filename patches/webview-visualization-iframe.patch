@@ -1,0 +1,46 @@
+--- a/webview/assets/async/236465.c3e07b59a0.js
++++ b/webview/assets/async/236465.c3e07b59a0.js
+@@ -2968,6 +2968,9 @@
+       sharedWidgetState: tq,
+       shareSource: tZ,
+     }) {
++      if (tw === u.cS && globalThis.__CODEX_WEB_VISUALIZATION_SANDBOX_ORIGIN__) {
++        tw = "https";
++      }
+       let tK,
+         tQ = (0, l.gh)(g.u),
+         t0 = null != tz && tw === u.cS,
+@@ -6302,6 +6305,10 @@
+       .nonnegative()
+       .transform((e) => Math.min(Math.ceil(e), 1e4));
+     function s({ environment: e, locale: t, scopeId: n, scheme: i }) {
++      const origin = globalThis.__CODEX_WEB_VISUALIZATION_SANDBOX_ORIGIN__;
++      if (i === "https" && origin) {
++        return (0, a.Qd)({ origin, locale: t });
++      }
+       return (0, a.Qd)({
+         environment:
+           e ??
+--- a/webview/assets/async/735537.e559d179cb.js
++++ b/webview/assets/async/735537.e559d179cb.js
+@@ -11046,6 +11046,20 @@
+         },
+         ar: p,
+         at: function (e, { requireSkybridge: t = !1, allowStaging: r } = {}) {
++          const configuredOrigin =
++            globalThis.__CODEX_WEB_VISUALIZATION_SANDBOX_ORIGIN__;
++          if (configuredOrigin) {
++            const url = f(e);
++            if (
++              url?.origin === configuredOrigin &&
++              url.pathname === "/" &&
++              url.searchParams.get("app") === "skybridge" &&
++              !url.username &&
++              !url.password
++            ) {
++              return configuredOrigin;
++            }
++          }
+           let n = (function (e, { allowStaging: t } = {}) {
+             let r = f(e);
+             return null == r ||

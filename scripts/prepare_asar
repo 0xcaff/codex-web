@@ -48,6 +48,7 @@ fi
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-remove-csp.patch
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-style.patch
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-preload.patch
+patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-visualization-iframe.patch
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-favicon.patch
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-pwa.patch
 patch --batch --forward --strip 1 --directory scratch/asar < patches/webview-thread-title.patch
