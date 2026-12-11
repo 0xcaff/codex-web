@@ -1,22 +1,55 @@
---- a/webview/assets/app-shared-8bd9d0399038.js
-+++ b/webview/assets/app-shared-8bd9d0399038.js
-@@ -119861,7 +119861,7 @@
+--- a/webview/assets/async/442338.59ce01eb47.js
++++ b/webview/assets/async/442338.59ce01eb47.js
+@@ -2462,7 +2462,7 @@
          }
-       }),
-       (VFt = class {
--        encodingLevel = `structuredClonable`;
-+        encodingLevel = `jsonCompatible`;
-         constructor(e) {
-           ((this.#e = e),
+       },
+       Q = class {
+-        encodingLevel = "structuredClonable";
++        encodingLevel = "jsonCompatible";
+         constructor(e, t) {
+           ((this.#r = e),
              e.start(),
---- a/.vite/build/main-CqEoQDOU.js
-+++ b/.vite/build/main-CqEoQDOU.js
-@@ -159876,7 +159876,7 @@
-   return new l.Mt(r, t, n).getRemoteMain();
- }
- var wXe = class {
--    encodingLevel = `structuredClonable`;
-+    encodingLevel = `jsonCompatible`;
-     constructor(e) {
-       ((this.#e = e),
-         e.start(),
+--- a/webview/assets/async/872855.43ac6794e7.js
++++ b/webview/assets/async/872855.43ac6794e7.js
+@@ -5452,7 +5452,7 @@
+         }
+       },
+       Q = class {
+-        encodingLevel = "structuredClonable";
++        encodingLevel = "jsonCompatible";
+         constructor(e, t) {
+           ((this.#r = e),
+             e.start(),
+--- a/webview/assets/async/923553.d05a4d737c.js
++++ b/webview/assets/async/923553.d05a4d737c.js
+@@ -9649,7 +9649,7 @@
+         }
+       },
+       G = class {
+-        encodingLevel = "structuredClonable";
++        encodingLevel = "jsonCompatible";
+         constructor(e, t) {
+           ((this.#r = e),
+             e.start(),
+--- a/.vite/build/app-server-host.js
++++ b/.vite/build/app-server-host.js
+@@ -59130,7 +59130,7 @@
+         class S6 {
+           beginSend;
+           onSendFailure;
+-          encodingLevel = "structuredClonable";
++          encodingLevel = "jsonCompatible";
+           constructor(e, t, r) {
+             ((this.beginSend = t),
+               (this.onSendFailure = r),
+--- a/.vite/build/early-bootstrap-404-177788d91b0141f3.js
++++ b/.vite/build/early-bootstrap-404-177788d91b0141f3.js
+@@ -54802,7 +54802,7 @@
+       class s {
+         beginSend;
+         onSendFailure;
+-        encodingLevel = "structuredClonable";
++        encodingLevel = "jsonCompatible";
+         constructor(e, t, r) {
+           ((this.beginSend = t),
+             (this.onSendFailure = r),

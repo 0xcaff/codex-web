@@ -1,47 +1,54 @@
---- a/webview/assets/app-initial-6350d04672d0.js
-+++ b/webview/assets/app-initial-6350d04672d0.js
-@@ -560590,14 +560590,22 @@
-             : XB({ schema: C, text: e })),
-     z != null && d != null && !p && (z = VHr(z, d, e ?? void 0)));
-   let B = d == null ? null : Ozc(p ? d : null, (e) => vzc(x, e)),
-+    inputModeDisabled = !1,
-+    getAttributes = () => ({
-+      "aria-multiline": `true`,
-+      dir: `auto`,
-+      role: `textbox`,
-+      spellcheck: `true`,
-+      tabindex: `0`,
-+      ...(inputModeDisabled ? {} : { inputmode: `none` }),
-+    }),
-+    setPointerInputMode = (e) => {
-+      inputModeDisabled !== e &&
-+        ((inputModeDisabled = e),
-+        V.isDestroyed || V.setProps({ attributes: getAttributes }));
-+    },
-     V = new RAe(null, {
--      attributes: {
--        "aria-multiline": `true`,
--        dir: `auto`,
--        role: `textbox`,
--        spellcheck: `true`,
--        tabindex: `0`,
--      },
-+      attributes: getAttributes,
-       transformPastedText: M.transformPastedText,
-       transformPastedHTML(e) {
-         if ((M.transformPastedHTML(e), e.length > 1e5)) return ` `;
-@@ -560773,7 +560781,13 @@
-       },
-       handleDOMEvents: {
-         keydown: (e, t) => M.handleKeyEvent(t),
--        mousedown: (e, t) => M.handleMouseDown(t),
-+        mousedown: (e, t) => (setPointerInputMode(!0), M.handleMouseDown(t)),
-+        touchstart(e, t) {
-+          return (setPointerInputMode(!0), !1);
+--- a/webview/assets/async/868961.c70d86d9e6.js
++++ b/webview/assets/async/868961.c70d86d9e6.js
+@@ -973,16 +973,24 @@
+                     : null;
+                 },
+               })),
++        pointerInput = false,
++        getAttributes = () => ({
++          "aria-multiline": "true",
++          dir: "auto",
++          role: "textbox",
++          spellcheck: "true",
++          tabindex: "0",
++          ...(pointerInput ? {} : { inputmode: "none" }),
++        }),
++        setPointerInput = (enabled) => {
++          if (pointerInput === enabled) return;
++          pointerInput = enabled;
++          if (!tg.isDestroyed) tg.setProps({ attributes: getAttributes });
 +        },
-+        blur(e, t) {
-+          return (setPointerInputMode(!1), !1);
-+        },
-         keyup(e, t) {
-           M.handleKeyEvent(t);
-           let { $from: n, empty: r } = e.state.selection;
+         tf = {
+           domParser:
+             null == e9 ? void 0 : new eR(e7, S.S4.fromSchema(e7).rules),
+-          attributes: {
+-            "aria-multiline": "true",
+-            dir: "auto",
+-            role: "textbox",
+-            spellcheck: "true",
+-            tabindex: "0",
+-          },
++          attributes: getAttributes,
+           transformPastedText: tl.transformPastedText,
+           transformPastedHTML(e) {
+             if ((tl.transformPastedHTML(e), e.length > 1e5)) return " ";
+@@ -1595,7 +1603,18 @@
+             },
+             beforeinput: eT.fh,
+             keydown: (e, t) => tl.handleKeyEvent(t),
+-            mousedown: (e, t) => tl.handleMouseDown(t),
++            mousedown(e, t) {
++              setPointerInput(true);
++              return tl.handleMouseDown(t);
++            },
++            touchstart() {
++              setPointerInput(true);
++              return false;
++            },
++            blur() {
++              setPointerInput(false);
++              return false;
++            },
+             keyup(e, t) {
+               tl.handleKeyEvent(t);
+               let { $from: n, empty: i } = e.state.selection;

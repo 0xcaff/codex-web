@@ -1,12 +1,15 @@
---- a/.vite/build/main-CqEoQDOU.js
-+++ b/.vite/build/main-CqEoQDOU.js
-@@ -176200,6 +176200,9 @@
-     updateDockIcon: L,
-     setWindowContext: (e) => {
-       R = e;
-+      globalThis.__codexElectronIpcBridge?.setRendererWindowFactory(() =>
-+        z.createPrimaryWindow({ show: !1 }),
-+      );
-       for (let t of _.BrowserWindow.getAllWindows())
-         !t.isDestroyed() && z.isAppServiceWindow(t) && e.registerWindow(t);
-     },
+--- a/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
++++ b/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
+@@ -210162,7 +210162,11 @@
+             ...{},
+             updateDockIcon: I,
+             setWindowContext: (e) => {
+-              for (let t of ((C = e), th.BrowserWindow.getAllWindows()))
++              C = e;
++              globalThis.__codexElectronIpcBridge?.setRendererWindowFactory(() =>
++                x.createPrimaryWindow({ show: !1 }),
++              );
++              for (let t of th.BrowserWindow.getAllWindows())
+                 !t.isDestroyed() &&
+                   x.isAppServiceWindow(t) &&
+                   e.registerWindow(t);

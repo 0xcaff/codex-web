@@ -1,11 +1,14 @@
 import { inspect } from "node:util";
 import { NetRequest } from "./net-request";
+import { MessageChannelMain, type MessagePortMain } from "./message-port";
+import { utilityProcess } from "./utility-process";
 
 type StubFunction = (...args: unknown[]) => unknown;
 type StubListener = (...args: unknown[]) => void;
 type StubMessagePort = {
   close: () => void;
   on: (event: string, listener: StubListener) => unknown;
+  once: (event: string, listener: StubListener) => unknown;
   postMessage: (message: unknown) => void;
   start: () => void;
 };
@@ -35,6 +38,12 @@ type IpcMainEvent = {
 };
 
 type IpcMainBridgeState = {
+  postToRenderer?: (
+    webContentsId: number,
+    channel: string,
+    message: unknown,
+    ports: MessagePortMain[],
+  ) => void;
   sendToRenderer?: (
     webContentsId: number,
     message: {
@@ -101,6 +110,12 @@ function createDeepStub(pathLabel: string): StubFunction {
       return {};
     },
     get(_target, prop) {
+      // Upstream binds Electron methods before invoking them. Keep the native
+      // function helpers so binding a stub still returns a callable function.
+      if (prop === "bind" || prop === "call" || prop === "apply") {
+        return Reflect.get(_target, prop);
+      }
+
       if (prop === "then") {
         return undefined;
       }
@@ -163,23 +178,6 @@ function createEmitterStub(label: string): {
   };
 
   return api;
-}
-
-function createMessagePortStub(label: string): {
-  on: (event: string, listener: StubListener) => unknown;
-  postMessage: (...args: unknown[]) => void;
-  start: () => void;
-} {
-  const emitter = createEmitterStub(label);
-  return {
-    on: emitter.on,
-    postMessage(...args: unknown[]): void {
-      log(`${label}.postMessage`, args);
-    },
-    start(): void {
-      log(`${label}.start`, []);
-    },
-  };
 }
 
 function createIpcMainEvent(
@@ -427,6 +425,7 @@ class BrowserWindow {
   static focusedWindow: BrowserWindow | null = null;
   id: number;
   private destroyed = false;
+  private readyToShow = false;
   private visible = true;
   private title = "Codex";
   private bounds = { x: 0, y: 0, width: 1280, height: 820 };
@@ -448,6 +447,9 @@ class BrowserWindow {
         id: this.id * 1000 + 1,
         mainFrame: {
           url: "",
+          ipc: createEmitterStub(
+            `BrowserWindow#${this.id}.webContents.mainFrame.ipc`,
+          ),
         },
         getURL: (): string => {
           log(`BrowserWindow#${this.id}.webContents.getURL`, []);
@@ -459,7 +461,7 @@ class BrowserWindow {
         isDestroyed: (): boolean => this.destroyed,
         loadURL: async (url: string): Promise<void> => {
           log(`BrowserWindow#${this.id}.webContents.loadURL`, [url]);
-          (this.webContents.mainFrame as { url: string }).url = url;
+          await this.loadURL(url);
         },
         loadFile: async (...loadFileArgs: unknown[]): Promise<void> => {
           log(`BrowserWindow#${this.id}.webContents.loadFile`, loadFileArgs);
@@ -468,6 +470,18 @@ class BrowserWindow {
           log(
             `BrowserWindow#${this.id}.webContents.openDevTools`,
             openDevToolsArgs,
+          );
+        },
+        postMessage: (
+          channel: string,
+          message: unknown,
+          ports: MessagePortMain[] = [],
+        ): void => {
+          getIpcMainBridgeState().postToRenderer?.(
+            this.webContents.id as number,
+            channel,
+            message,
+            ports,
           );
         },
         send: (...sendArgs: unknown[]): void => {
@@ -567,6 +581,13 @@ class BrowserWindow {
   async loadURL(url: string): Promise<void> {
     log(`BrowserWindow#${this.id}.loadURL`, [url]);
     (this.webContents.mainFrame as { url: string }).url = url;
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    if (this.destroyed) return;
+    (this.webContents.emit as StubFunction)("did-finish-load");
+    if (!this.readyToShow) {
+      this.readyToShow = true;
+      this.emitter.emit("ready-to-show");
+    }
   }
 
   close(): void {
@@ -819,6 +840,7 @@ const ipcMain = createIpcMainStub();
 const nativeTheme = {
   ...createEmitterStub("nativeTheme"),
   shouldUseDarkColors: false,
+  shouldUseDarkColorsForSystemIntegratedUI: false,
   shouldUseHighContrastColors: false,
   shouldUseInvertedColorScheme: false,
   themeSource: "system",
@@ -952,6 +974,8 @@ function createSessionStub(label: string): {
   once: (event: string, listener: StubListener) => unknown;
   protocol: typeof protocol;
   removeListener: (event: string, listener: StubListener) => unknown;
+  setOpenURLHandler: (...args: unknown[]) => void;
+  setWebContentsActivationHandler: (...args: unknown[]) => void;
   setPermissionCheckHandler: (...args: unknown[]) => void;
   setPermissionRequestHandler: (...args: unknown[]) => void;
   setPermissionPromptHandler: (...args: unknown[]) => void;
@@ -1003,6 +1027,12 @@ function createSessionStub(label: string): {
     once: emitter.once,
     protocol,
     removeListener: emitter.removeListener,
+    setOpenURLHandler(...args: unknown[]): void {
+      log(`${label}.setOpenURLHandler`, args);
+    },
+    setWebContentsActivationHandler(...args: unknown[]): void {
+      log(`${label}.setWebContentsActivationHandler`, args);
+    },
     setPermissionCheckHandler(...args: unknown[]): void {
       log(`${label}.setPermissionCheckHandler`, args);
     },
@@ -1046,9 +1076,6 @@ const session = {
     return partitionSession;
   },
 };
-const utilityProcess = {
-  fork: undefined,
-};
 const webContents = {
   fromId(id: number): Record<string, unknown> | undefined {
     log("webContents.fromId", [id]);
@@ -1065,10 +1092,6 @@ const webContents = {
     return BrowserWindow.getFocusedWindow()?.webContents ?? null;
   },
 };
-class MessageChannelMain {
-  port1 = createMessagePortStub("MessageChannelMain.port1");
-  port2 = createMessagePortStub("MessageChannelMain.port2");
-}
 
 const electronModule = new Proxy(
   {

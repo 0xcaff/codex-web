@@ -7,4 +7,4 @@
 +    <link rel="manifest" href="/manifest.json" />
      <style>
        /* Dependency CSS can load before app.css, so establish Tailwind's layer order here. */
-       @layer theme, base, components, utilities;
+       @layer properties, theme, base, components, utilities;
