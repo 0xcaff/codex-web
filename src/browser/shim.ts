@@ -514,6 +514,8 @@ export const ipcRenderer = {
     if (channel === "codex_desktop:message-from-view" && args.length === 1) {
       if (isOpenInBrowserMessage(args[0])) {
         window.open(args[0].url, "_blank", "noopener,noreferrer");
+        // Forwarding this request would also open Desktop's browser panel.
+        return Promise.resolve();
       }
 
       if (isLocalFilePickerMessage(args[0])) {
