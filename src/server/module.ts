@@ -1,9 +1,27 @@
+import childProcess, { type SpawnOptions } from "node:child_process";
 import Module from "node:module";
 import path from "node:path";
 import workerThreads, { type WorkerOptions } from "node:worker_threads";
 
 const desktopAppPrefix = path.resolve(__dirname, "../../scratch/asar") + path.sep;
 const workerPreloadPath = path.join(__dirname, "electron/worker-preload.js");
+
+const childProcessWithHiddenWindows = {
+  ...childProcess,
+  spawn(
+    command: string,
+    args?: string[] | SpawnOptions | null,
+    options?: SpawnOptions,
+  ) {
+    if (Array.isArray(args) || args == null) {
+      return childProcess.spawn(command, args ?? [], {
+        ...options,
+        windowsHide: true,
+      });
+    }
+    return childProcess.spawn(command, { ...args, windowsHide: true });
+  },
+};
 
 const desktopWorkerThreads = {
   ...workerThreads,
@@ -39,6 +57,10 @@ export function installModuleAliasHook(): void {
   ): unknown {
     if (request === "original-fs") {
       return originalLoad.call(this, "node:fs", parent, isMain);
+    }
+
+    if (request === "node:child_process" || request === "child_process") {
+      return childProcessWithHiddenWindows;
     }
 
     if (
