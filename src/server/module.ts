@@ -13,13 +13,13 @@ const childProcessWithHiddenWindows = {
     args?: string[] | SpawnOptions | null,
     options?: SpawnOptions,
   ) {
-    if (Array.isArray(args) || args == null) {
-      return childProcess.spawn(command, args ?? [], {
-        ...options,
-        windowsHide: true,
-      });
-    }
-    return childProcess.spawn(command, { ...args, windowsHide: true });
+    const [argv, spawnOptions]: [string[], SpawnOptions | undefined] =
+      Array.isArray(args) || args == null ? [args ?? [], options] : [[], args];
+
+    return childProcess.spawn(command, argv, {
+      ...spawnOptions,
+      windowsHide: true,
+    });
   },
 };
 
