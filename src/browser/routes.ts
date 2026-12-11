@@ -51,6 +51,9 @@ export function mapMemoryPathToBrowserPath(pathname: string) {
 export function dispatchNavigateToRoute(path: string): void {
   window.dispatchEvent(
     new MessageEvent("message", {
+      // The renderer accepts messages only from its own window and origin.
+      source: window,
+      origin: window.location.origin,
       data: {
         type: "navigate-to-route",
         path,
