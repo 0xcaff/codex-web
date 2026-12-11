@@ -1,0 +1,26 @@
+--- a/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
++++ b/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
+@@ -133491,6 +133491,23 @@
+             this.sharedState.temporaryFilePaths.delete(e));
+         }
+         async saveCopy(e) {
++          const prepare = globalThis.__codexElectronIpcBridge?.prepareBrowserDownload;
++          if (e.browserDownload === true && prepare) {
++            if (this.sharedState.isDisposed)
++              throw Error("Workspace file service is disposed");
++            const fileName = (0, tg.i7l)(
++              "bytes" in e ? e.fileName : (e.fileName ?? e.path),
++            );
++            if ("bytes" in e)
++              return prepare(fileName, () => ewD.Readable.from([e.bytes]));
++            const host = this.executionHostRegistry.get(e.hostId);
++            const sourcePath = await ew$(e.path, host, this.globalState);
++            const stat = await tv.PCQ.stat(sourcePath, host, { bypassCache: !0 });
++            if (!stat.isFile()) throw Error("Save source is not a regular file");
++            return prepare(fileName, async () =>
++              ewD.Readable.from(await host.readFile(sourcePath)),
++            );
++          }
+           let t = await this.selectSavePath(
+             "bytes" in e ? e.fileName : (e.fileName ?? e.path),
+           );

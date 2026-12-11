@@ -117,6 +117,17 @@ type StatsigGateEvaluation = {
   [key: string]: unknown;
 };
 
+type SaveCopyRequest =
+  | { hostId: string; path: string; fileName?: string }
+  | { bytes: Uint8Array; fileName: string };
+
+type WorkspaceFiles = {
+  saveCopy(request: SaveCopyRequest & { browserDownload: true }): Promise<{
+    path: string | null;
+    downloadId?: string;
+  }>;
+};
+
 type ElectronShimState = {
   services?: Record<string, unknown>;
   initialRoute?: string;
@@ -468,6 +479,27 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
         },
         async writeText(text: string): Promise<void> {
           await navigator.clipboard.writeText(text);
+        },
+      },
+      workspaceFiles: {
+        async saveCopy(host: WorkspaceFiles, request: SaveCopyRequest) {
+          const { path, downloadId } = await host.saveCopy({
+            ...request,
+            browserDownload: true,
+          });
+          if (downloadId) {
+            const link = document.createElement("a");
+            link.href = `/__backend/download/${encodeURIComponent(downloadId)}`;
+            link.download = "";
+            link.hidden = true;
+            document.body.append(link);
+            try {
+              link.click();
+            } finally {
+              link.remove();
+            }
+          }
+          return { path };
         },
       },
     },
