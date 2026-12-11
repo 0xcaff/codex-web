@@ -12,6 +12,7 @@ import {
   openSelectWorkspaceRootDialog,
   type WorkspaceDirectoryEntries,
 } from "./workspace-root-dialog";
+import { wrapWorkspaceFileServices } from "./workspace-file-download";
 
 type IpcListener = (event: unknown, ...args: unknown[]) => void;
 
@@ -119,6 +120,7 @@ type StatsigGateEvaluation = {
 
 type ElectronShimState = {
   services?: Record<string, unknown>;
+  wrapServices?: typeof wrapWorkspaceFileServices;
   initialRoute?: string;
   initialSidebarState?: boolean;
   closeSidebar?: () => void;
@@ -460,6 +462,7 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
   }
 
   const electronShim: ElectronShimState = {
+    wrapServices: wrapWorkspaceFileServices,
     // Keep device-local services in the browser while forwarding other services to the host.
     services: {
       clipboard: {
