@@ -181,11 +181,16 @@ export function emitRendererEvent(
   }
 }
 
-function bindMessagePort(portId: string, port: MessagePort): void {
+function bindMessagePort(
+  portId: string,
+  port: MessagePort,
+  onMessage?: (data: unknown) => void,
+): void {
   if (messagePorts.has(portId))
     throw new Error("Duplicate transferred MessagePort id");
   messagePorts.set(portId, port);
   port.addEventListener("message", (event) => {
+    onMessage?.(event.data);
     enqueueMessage({
       type: "message-port-message",
       portId,
@@ -204,7 +209,10 @@ function bindMessagePort(portId: string, port: MessagePort): void {
   port.start();
 }
 
-function exportMessagePorts(ports: readonly Transferable[]): string[] {
+function exportMessagePorts(
+  ports: readonly Transferable[],
+  onMessage?: (data: unknown) => void,
+): string[] {
   return ports.map((port) => {
     if (!(port instanceof MessagePort)) {
       throw new TypeError(
@@ -212,7 +220,11 @@ function exportMessagePorts(ports: readonly Transferable[]): string[] {
       );
     }
     const portId = `message_port_${nextRequestId()}`;
-    bindMessagePort(portId, structuredClone(port, { transfer: [port] }));
+    bindMessagePort(
+      portId,
+      structuredClone(port, { transfer: [port] }),
+      onMessage,
+    );
     return portId;
   });
 }
@@ -224,6 +236,40 @@ function importMessagePorts(ids: string[]): MessagePort[] {
     return channel.port2;
   });
 }
+
+let lastBrowserWindowFocusState:
+  | { isFocused: boolean; isVisible: boolean }
+  | undefined;
+
+function emitBrowserWindowFocusState(force = false): void {
+  const isVisible = document.visibilityState === "visible";
+  const isFocused = isVisible && document.hasFocus();
+  if (
+    !force &&
+    lastBrowserWindowFocusState?.isFocused === isFocused &&
+    lastBrowserWindowFocusState.isVisible === isVisible
+  ) {
+    return;
+  }
+
+  lastBrowserWindowFocusState = { isFocused, isVisible };
+  emitRendererEvent("codex_desktop:message-for-view", [
+    {
+      type: "electron-window-focus-changed",
+      isFocused,
+      isVisible,
+      ...(isFocused ? {} : { occurredAtMs: Date.now() }),
+    },
+  ]);
+}
+
+function handleBrowserWindowFocusChange(): void {
+  emitBrowserWindowFocusState();
+}
+
+window.addEventListener("focus", handleBrowserWindowFocusChange);
+window.addEventListener("blur", handleBrowserWindowFocusChange);
+document.addEventListener("visibilitychange", handleBrowserWindowFocusChange);
 
 function handleIncomingMessage(message: MainToRendererMessage): void {
   if (message.type === "ipc-main-post-message") {
@@ -399,6 +445,65 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function showWebNotification(
+  title: string,
+  options: NotificationOptions,
+): void {
+  if (
+    typeof Notification === "undefined" ||
+    Notification.permission !== "granted"
+  ) {
+    return;
+  }
+
+  try {
+    const webNotification = new Notification(title, options);
+    webNotification.onclick = () => {
+      window.focus();
+      webNotification.close();
+    };
+  } catch (error) {
+    console.error("[codex-web] failed to show notification", error);
+  }
+}
+
+function handleNotificationShowMessage(value: unknown): void {
+  let message = value;
+  if (typeof value === "string") {
+    try {
+      message = JSON.parse(value);
+    } catch {
+      return;
+    }
+  }
+
+  if (
+    !Array.isArray(message) ||
+    message[0] !== "push" ||
+    !Array.isArray(message[1])
+  ) {
+    return;
+  }
+
+  const [operation, , method, args] = message[1];
+  const notification = Array.isArray(args) ? args[0] : null;
+  if (
+    operation === "pipeline" &&
+    Array.isArray(method) &&
+    method.length === 1 &&
+    method[0] === "show" &&
+    isRecord(notification) &&
+    typeof notification.kind === "string" &&
+    typeof notification.title === "string"
+  ) {
+    showWebNotification(notification.title, {
+      body:
+        typeof notification.body === "string" ? notification.body : undefined,
+      tag: typeof notification.id === "string" ? notification.id : undefined,
+    });
+  }
+}
+
 function isUnhandledAddWorkspaceRootOptionMessage(value: unknown): value is {
   root?: unknown;
   type: "electron-add-new-workspace-root-option";
@@ -419,6 +524,12 @@ function isOpenInBrowserMessage(value: unknown): value is {
     value.type === "open-in-browser" &&
     typeof value.url === "string"
   );
+}
+
+function isElectronWindowFocusRequestMessage(value: unknown): value is {
+  type: "electron-window-focus-request";
+} {
+  return isRecord(value) && value.type === "electron-window-focus-request";
 }
 
 function requestWorkspaceDirectoryEntries(
@@ -527,6 +638,11 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
 export const ipcRenderer = {
   invoke(channel: string, ...args: unknown[]): Promise<unknown> {
     if (channel === "codex_desktop:message-from-view" && args.length === 1) {
+      if (isElectronWindowFocusRequestMessage(args[0])) {
+        emitBrowserWindowFocusState(true);
+        return Promise.resolve(undefined);
+      }
+
       if (isOpenInBrowserMessage(args[0])) {
         window.open(args[0].url, "_blank", "noopener,noreferrer");
         // Forwarding this request would also open Desktop's browser panel.
@@ -608,7 +724,12 @@ export const ipcRenderer = {
       type: "ipc-renderer-post-message",
       channel,
       message,
-      portIds: exportMessagePorts(transfer ?? []),
+      portIds: exportMessagePorts(
+        transfer ?? [],
+        channel === "codex_desktop:connect-app-host"
+          ? handleNotificationShowMessage
+          : undefined,
+      ),
     });
   },
   sendSync(channel: string, ..._args: unknown[]): unknown {
