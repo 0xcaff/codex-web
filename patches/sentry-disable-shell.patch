@@ -1,16 +1,16 @@
 --- a/.vite/build/worker.js
 +++ b/.vite/build/worker.js
-@@ -63068,6 +63068,7 @@
+@@ -63498,6 +63498,7 @@
                            },
                          }))(),
                        ),
 +                    enabled: !1,
                      dsn: n.dsn,
                      transport: (e) => {
-                       let t = y1(e.bufferSize ?? 64);
---- a/.vite/build/early-bootstrap-404-177788d91b0141f3.js
-+++ b/.vite/build/early-bootstrap-404-177788d91b0141f3.js
-@@ -55144,6 +55144,7 @@
+                       let t = EM(e.bufferSize ?? 64);
+--- a/.vite/build/early-bootstrap-868-c80a8c56aa1c07c1.js
++++ b/.vite/build/early-bootstrap-868-c80a8c56aa1c07c1.js
+@@ -55395,6 +55395,7 @@
          m && (r = +!!_);
          let E = (0, o.nVh)(f.version);
          (a.Ts({
@@ -20,11 +20,11 @@
            transport: a.l_((e) =>
 --- a/.vite/build/app-server-host.js
 +++ b/.vite/build/app-server-host.js
-@@ -139772,6 +139772,7 @@
+@@ -85336,6 +85336,7 @@
                                },
                              }))(),
                            ),
 +                        enabled: !1,
                          dsn: n.dsn,
                          transport: (e) => {
-                           let t = VZ(e.bufferSize ?? 64);
+                           let t = po(e.bufferSize ?? 64);

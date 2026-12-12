@@ -1,14 +1,14 @@
---- a/webview/assets/async/952782.9d28e6f4fa.js
-+++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -407913,7 +407913,10 @@
-       W = n("GaA7");
-     async function K() {
-       ((0, W.setAppHost)((0, q.o)(Y)),
--        (0, W.setAppServices)(await W.appHost.services),
-+        (0, W.setAppServices)({
-+          ...(await W.appHost.services),
+--- a/webview/assets/async/448563.6989a96064.js
++++ b/webview/assets/async/448563.6989a96064.js
+@@ -418841,7 +418841,10 @@
+       var e;
+       ((0, p.x_)(),
+         (0, eO.setAppHost)((0, eP.o)(ew)),
+-        (0, eO.setAppServices)(await eO.appHost.services),
++        (0, eO.setAppServices)({
++          ...(await eO.appHost.services),
 +          ...window.__ELECTRON_SHIM__?.services,
 +        }),
-         await (0, s.y5)(W.appServices.remoteConnections));
-       let e = await W.appServices.executionHosts?.getDefaultHost();
-       ((0, a.GN)(e),
+         null != (e = eO.appServices.applicationMenu) &&
+           (window.showNativeContextMenu = async (t, n) => {
+             let r = { stack: [], error: void 0, hasError: !1 };

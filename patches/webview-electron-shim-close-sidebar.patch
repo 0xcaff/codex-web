@@ -1,12 +1,12 @@
---- a/webview/assets/async/949260.10b0246b99.js
-+++ b/webview/assets/async/949260.10b0246b99.js
-@@ -37974,6 +37974,9 @@
-             (eA[3] = ew))
-           : (ew = eA[3]),
-         (eP = ew),
+--- a/webview/assets/async/925098.bb78be93a0.js
++++ b/webview/assets/async/925098.bb78be93a0.js
+@@ -37262,6 +37262,9 @@
+             (eA[3] = eE))
+           : (eE = eA[3]),
+         (ek = eE),
 +        (window.__ELECTRON_SHIM__.closeSidebar = () => {
-+          (0, tk.pK)(eU, !1, { animate: t });
++          (0, tR.pK)(eF, !1, { animate: t });
 +        }),
-         (0, tL.K)("toggleSidebar", eP),
-         eA[4] !== ej || eA[5] !== eU || eA[6] !== t
-           ? ((eE = [ej, eU, t]),
+         (0, tL.K)("toggleSidebar", ek),
+         eA[4] !== eP || eA[5] !== eF || eA[6] !== t
+           ? ((ej = [eP, eF, t]),
