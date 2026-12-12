@@ -159,7 +159,151 @@ const pendingDirectoryEntries = new Map<
   }
 >();
 const rendererListeners = new Map<string, Set<IpcListener>>();
-const messagePorts = new Map<string, MessagePort>();
+const messagePorts = new Map<
+  string,
+  { port: MessagePort; downloads?: AppHostDownloads }
+>();
+
+type PendingDownload = { fileName: string; base64?: string };
+
+function downloadBase64(fileName: string, base64: string): void {
+  const bytes =
+    typeof Uint8Array.fromBase64 === "function"
+      ? Uint8Array.fromBase64(base64)
+      : Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes]));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.hidden = true;
+  try {
+    document.body.append(link);
+    link.click();
+  } finally {
+    link.remove();
+    // Keep the URL alive while the browser starts the download.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+}
+
+class AppHostDownloads {
+  // Cap'n Web reserves result 0 for the root object. Each push, pipe, and
+  // stream allocates the next ID, which later appears in resolve/reject.
+  private nextResultId = 1;
+  private workspaceFilesId: number | undefined;
+  private pending = new Map<number, PendingDownload>();
+
+  outgoing(frame: unknown): unknown {
+    if (!Array.isArray(frame)) return frame;
+    const [operation, call] = frame;
+    if (operation === "release" && typeof call === "number") {
+      this.pending.delete(call);
+    }
+    if (
+      operation !== "push" &&
+      operation !== "pipe" &&
+      operation !== "stream"
+    ) {
+      return frame;
+    }
+    const resultId = this.nextResultId++;
+    if (
+      operation !== "push" ||
+      !Array.isArray(call) ||
+      call[0] !== "pipeline" ||
+      this.workspaceFilesId === undefined ||
+      call[1] !== this.workspaceFilesId ||
+      !Array.isArray(call[2]) ||
+      call[2].length !== 1 ||
+      call[2][0] !== "saveCopy" ||
+      !Array.isArray(call[3]) ||
+      call[3].length !== 1 ||
+      !isRecord(call[3][0])
+    )
+      return frame;
+
+    const request = call[3][0];
+    const name =
+      typeof request.fileName === "string" ? request.fileName : request.path;
+    const fileName =
+      (typeof name === "string" && name.split(/[\\/]/).pop()) || "download";
+
+    if (
+      Array.isArray(request.bytes) &&
+      request.bytes[0] === "bytes" &&
+      typeof request.bytes[1] === "string"
+    ) {
+      this.pending.set(resultId, { fileName, base64: request.bytes[1] });
+      // Give the host a literal result so the RPC IDs stay aligned.
+      return ["push", { path: fileName }];
+    }
+    if (
+      typeof request.hostId !== "string" ||
+      typeof request.path !== "string"
+    ) {
+      return frame;
+    }
+    this.pending.set(resultId, { fileName });
+    return [
+      "push",
+      [
+        "pipeline",
+        call[1],
+        ["read"],
+        [
+          {
+            hostId: request.hostId,
+            path: request.path,
+            representation: "blob",
+          },
+        ],
+      ],
+    ];
+  }
+
+  incoming(frame: unknown): unknown {
+    if (!Array.isArray(frame)) return frame;
+    const [operation, id, value] = frame;
+    if (
+      (operation !== "resolve" && operation !== "reject") ||
+      typeof id !== "number"
+    )
+      return frame;
+
+    if (operation === "resolve" && isRecord(value)) {
+      const service = value.workspaceFiles;
+      if (
+        Array.isArray(service) &&
+        service[0] === "export" &&
+        typeof service[1] === "number"
+      ) {
+        this.workspaceFilesId = service[1];
+      }
+    }
+    const download = this.pending.get(id);
+    if (!download) return frame;
+    this.pending.delete(id);
+    if (operation === "reject") return frame;
+
+    try {
+      const base64 = download.base64 ?? (isRecord(value) ? value.blob : null);
+      if (typeof base64 !== "string")
+        throw new Error("Missing workspace file data");
+      downloadBase64(download.fileName, base64);
+      return ["resolve", id, { path: download.fileName }];
+    } catch (error) {
+      return [
+        "reject",
+        id,
+        [
+          "error",
+          "Error",
+          error instanceof Error ? error.message : String(error),
+        ],
+      ];
+    }
+  }
+}
 
 function unimplemented(method: string): never {
   debugger;
@@ -181,15 +325,19 @@ export function emitRendererEvent(
   }
 }
 
-function bindMessagePort(portId: string, port: MessagePort): void {
+function bindMessagePort(
+  portId: string,
+  port: MessagePort,
+  downloads?: AppHostDownloads,
+): void {
   if (messagePorts.has(portId))
     throw new Error("Duplicate transferred MessagePort id");
-  messagePorts.set(portId, port);
+  messagePorts.set(portId, { port, downloads });
   port.addEventListener("message", (event) => {
     enqueueMessage({
       type: "message-port-message",
       portId,
-      data: serialize(event.data),
+      data: serialize(downloads ? downloads.outgoing(event.data) : event.data),
       portIds: exportMessagePorts(event.ports),
     });
   });
@@ -204,7 +352,10 @@ function bindMessagePort(portId: string, port: MessagePort): void {
   port.start();
 }
 
-function exportMessagePorts(ports: readonly Transferable[]): string[] {
+function exportMessagePorts(
+  ports: readonly Transferable[],
+  appHost = false,
+): string[] {
   return ports.map((port) => {
     if (!(port instanceof MessagePort)) {
       throw new TypeError(
@@ -212,7 +363,11 @@ function exportMessagePorts(ports: readonly Transferable[]): string[] {
       );
     }
     const portId = `message_port_${nextRequestId()}`;
-    bindMessagePort(portId, structuredClone(port, { transfer: [port] }));
+    bindMessagePort(
+      portId,
+      structuredClone(port, { transfer: [port] }),
+      appHost ? new AppHostDownloads() : undefined,
+    );
     return portId;
   });
 }
@@ -255,19 +410,22 @@ function handleIncomingMessage(message: MainToRendererMessage): void {
   }
 
   if (message.type === "message-port-message") {
-    messagePorts
-      .get(message.portId)
-      ?.postMessage(
-        deserialize(message.data),
-        importMessagePorts(message.portIds),
+    const connection = messagePorts.get(message.portId);
+    if (connection) {
+      const data = deserialize(message.data);
+      const ports = importMessagePorts(message.portIds);
+      connection.port.postMessage(
+        connection.downloads ? connection.downloads.incoming(data) : data,
+        ports,
       );
+    }
     return;
   }
 
   if (message.type === "message-port-close") {
-    const port = messagePorts.get(message.portId);
+    const connection = messagePorts.get(message.portId);
     messagePorts.delete(message.portId);
-    port?.close();
+    connection?.port.close();
     return;
   }
 
@@ -345,7 +503,7 @@ function ensureSocket(): void {
       pending.reject(error);
     pendingDirectoryEntries.clear();
     outboundQueue.length = 0;
-    for (const port of messagePorts.values()) {
+    for (const { port } of messagePorts.values()) {
       port.close();
     }
     messagePorts.clear();
@@ -608,7 +766,10 @@ export const ipcRenderer = {
       type: "ipc-renderer-post-message",
       channel,
       message,
-      portIds: exportMessagePorts(transfer ?? []),
+      portIds: exportMessagePorts(
+        transfer ?? [],
+        channel === "codex_desktop:connect-app-host",
+      ),
     });
   },
   sendSync(channel: string, ..._args: unknown[]): unknown {
