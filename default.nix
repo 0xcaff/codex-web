@@ -17,10 +17,10 @@ flake-utils.lib.eachSystem systems (
   let
     pkgs = import nixpkgs { inherit system; };
     nodejs = pkgs.nodejs_24;
-    appVersion = "26.1204.51411";
+    appVersion = "26.1209.22210";
     codexZip = pkgs.fetchurl {
       url = "https://persistent.oaistatic.com/codex-app-prod/ChatGPT-darwin-arm64-${appVersion}.zip";
-      hash = "sha256-nkG3YsebS7VGPlvHt1zOMAmTlMtET0G+jBuYpEeALw4=";
+      hash = "sha256-vEedtV4+iQzGhXnfPmP4TdgmrpIv7OGXFx8LKDOfaXE=";
     };
     codex = self.packages.${system}.codex;
   in

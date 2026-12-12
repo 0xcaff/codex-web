@@ -1,6 +1,6 @@
---- a/webview/assets/async/952782.9d28e6f4fa.js
-+++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -413628,6 +413628,7 @@
+--- a/webview/assets/async/448563.6989a96064.js
++++ b/webview/assets/async/448563.6989a96064.js
+@@ -424571,6 +424571,7 @@
            delete e.initialScope,
            t(e));
        })({

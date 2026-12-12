@@ -1,9 +1,9 @@
---- a/webview/assets/async/952782.9d28e6f4fa.js
-+++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -240131,7 +240131,8 @@
+--- a/webview/assets/async/448563.6989a96064.js
++++ b/webview/assets/async/448563.6989a96064.js
+@@ -247783,7 +247783,8 @@
                            .CODEX_POST_LOGIN_STATSIG_BOOTSTRAP_FAILURE_TYPE_REQUEST_FAILED ||
                        !(e instanceof Error) ||
-                       !(0, nQ.kh)(0, e) ||
+                       !(0, ri.kh)(0, e) ||
 -                      i.request >= 5
 +                      // Fall back after the first failed bootstrap request.
 +                      i.request >= 0

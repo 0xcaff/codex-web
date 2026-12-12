@@ -1,6 +1,6 @@
---- a/webview/assets/async/868961.c70d86d9e6.js
-+++ b/webview/assets/async/868961.c70d86d9e6.js
-@@ -973,16 +973,24 @@
+--- a/webview/assets/async/868961.35670e016a.js
++++ b/webview/assets/async/868961.35670e016a.js
+@@ -950,16 +950,24 @@
                      : null;
                  },
                })),
@@ -16,11 +16,11 @@
 +        setPointerInput = (enabled) => {
 +          if (pointerInput === enabled) return;
 +          pointerInput = enabled;
-+          if (!tg.isDestroyed) tg.setProps({ attributes: getAttributes });
++          if (!tv.isDestroyed) tv.setProps({ attributes: getAttributes });
 +        },
-         tf = {
+         tw = {
            domParser:
-             null == e9 ? void 0 : new eR(e7, S.S4.fromSchema(e7).rules),
+             null == e8 ? void 0 : new eR(tt, M.S4.fromSchema(tt).rules),
 -          attributes: {
 -            "aria-multiline": "true",
 -            dir: "auto",
@@ -29,17 +29,17 @@
 -            tabindex: "0",
 -          },
 +          attributes: getAttributes,
-           transformPastedText: tl.transformPastedText,
+           transformPastedText: tc.transformPastedText,
            transformPastedHTML(e) {
-             if ((tl.transformPastedHTML(e), e.length > 1e5)) return " ";
-@@ -1595,7 +1603,18 @@
+             if ((tc.transformPastedHTML(e), e.length > 1e5)) return " ";
+@@ -1575,7 +1583,18 @@
              },
-             beforeinput: eT.fh,
-             keydown: (e, t) => tl.handleKeyEvent(t),
--            mousedown: (e, t) => tl.handleMouseDown(t),
+             beforeinput: eA.fh,
+             keydown: (e, t) => tc.handleKeyEvent(t),
+-            mousedown: (e, t) => tc.handleMouseDown(t),
 +            mousedown(e, t) {
 +              setPointerInput(true);
-+              return tl.handleMouseDown(t);
++              return tc.handleMouseDown(t);
 +            },
 +            touchstart() {
 +              setPointerInput(true);
@@ -50,5 +50,5 @@
 +              return false;
 +            },
              keyup(e, t) {
-               tl.handleKeyEvent(t);
+               tc.handleKeyEvent(t);
                let { $from: n, empty: i } = e.state.selection;

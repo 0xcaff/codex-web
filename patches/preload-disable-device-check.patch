@@ -1,12 +1,12 @@
 --- a/.vite/build/preload.js
 +++ b/.vite/build/preload.js
-@@ -439,8 +439,7 @@
-       })({ appVersion: v.appVersion }),
-     getAppSessionId: () => v.codexAppSessionId,
-     getBuildFlavor: () => k,
--    isDeviceCheckSupported: () =>
--      "darwin" === process.platform && "arm64" === process.arch,
-+    isDeviceCheckSupported: () => false,
-     isIntelMacBuild: () =>
-       "darwin" === process.platform && "x64" === process.arch,
-   };
+@@ -3108,8 +3108,7 @@
+               return `Codex Desktop/${e} (${s}; ${r})`;
+             })({ appVersion: ey.appVersion }),
+       buildFlavor: ef,
+-      deviceCheckSupported:
+-        "darwin" === process.platform && "arm64" === process.arch,
++      deviceCheckSupported: false,
+       intelMacBuild: "darwin" === process.platform && "x64" === process.arch,
+     };
+   function eS(e, t) {

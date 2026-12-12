@@ -1,10 +1,10 @@
---- a/webview/assets/async/952782.9d28e6f4fa.js
-+++ b/webview/assets/async/952782.9d28e6f4fa.js
-@@ -241335,6 +241335,7 @@
-     function rn(e) {
+--- a/webview/assets/async/448563.6989a96064.js
++++ b/webview/assets/async/448563.6989a96064.js
+@@ -248934,6 +248934,7 @@
+     function rv(e) {
        let t = {
-         ...nZ,
+         ...ra,
 +        overrideAdapter: window.__ELECTRON_SHIM__.overrideAdapter,
          enableLiveValuesAutoRefresh: !0,
-         ...(!0 === e && !(0, Z.lG)()
+         ...(!0 === e && !(0, el.lG)()
            ? {}

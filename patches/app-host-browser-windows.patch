@@ -1,6 +1,6 @@
---- a/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
-+++ b/.vite/build/early-bootstrap-916-e17b53b8d0d9c1f6.js
-@@ -210162,7 +210162,11 @@
+--- a/.vite/build/early-bootstrap-916-acea3364d7c16253.js
++++ b/.vite/build/early-bootstrap-916-acea3364d7c16253.js
+@@ -210298,7 +210298,11 @@
              ...{},
              updateDockIcon: I,
              setWindowContext: (e) => {
