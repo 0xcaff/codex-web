@@ -809,6 +809,12 @@ const dialog = {
     log("dialog.showMessageBox", args);
     return { response: 0 };
   },
+  async showOpenDialog(
+    ...args: unknown[]
+  ): Promise<{ canceled: boolean; filePaths: string[] }> {
+    log("dialog.showOpenDialog", args);
+    return { canceled: true, filePaths: [] };
+  },
 };
 
 const crashReporter = {

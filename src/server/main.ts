@@ -265,6 +265,16 @@ function errorMessage(error: unknown): string {
   return String(error);
 }
 
+function expandHomePath(inputPath: string): string {
+  if (inputPath === "~") {
+    return os.homedir();
+  }
+  if (inputPath.startsWith("~/") || inputPath.startsWith("~\\")) {
+    return path.join(os.homedir(), inputPath.slice(2));
+  }
+  return inputPath;
+}
+
 async function getWorkspaceDirectoryEntries({
   directoryPath,
   directoriesOnly,
@@ -272,7 +282,7 @@ async function getWorkspaceDirectoryEntries({
   directoryPath: string | null;
   directoriesOnly: boolean;
 }): Promise<WorkspaceDirectoryEntries> {
-  const requestedPath = directoryPath?.trim() || os.homedir();
+  const requestedPath = expandHomePath(directoryPath?.trim() || os.homedir());
   const resolvedPath = path.resolve(requestedPath);
   const stat = await fs.stat(resolvedPath);
   if (!stat.isDirectory()) {
@@ -577,7 +587,8 @@ async function startIpcBridgeServer(options: ServerOptions): Promise<void> {
               type: "workspace-directory-entries-result",
               requestId,
               ok: false,
-              errorMessage: errorMessage(error),
+              errorMessage:
+                error instanceof Error ? error.message : String(error),
             };
             if (socket.readyState === WebSocket.OPEN) {
               socket.send(JSON.stringify(payload));

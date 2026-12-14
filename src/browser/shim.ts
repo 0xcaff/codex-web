@@ -119,6 +119,9 @@ type StatsigGateEvaluation = {
 
 type ElectronShimState = {
   services?: Record<string, unknown>;
+  wrapServices?: (
+    appServices: Record<string, unknown>,
+  ) => Record<string, unknown>;
   initialRoute?: string;
   initialSidebarState?: boolean;
   closeSidebar?: () => void;
@@ -436,6 +439,106 @@ function requestWorkspaceDirectoryEntries(
   });
 }
 
+function pickWorkspaceRootWithDialog(): Promise<void> {
+  return openSelectWorkspaceRootDialog({
+    listDirectory: requestWorkspaceDirectoryEntries,
+    mode: "pick",
+  }).then((root) => {
+    if (root) {
+      emitRendererEvent("codex_desktop:message-for-view", [
+        { type: "workspace-root-option-picked", root },
+      ]);
+    }
+  });
+}
+
+function wrapDesktopWorkspaceService(service: unknown): unknown {
+  const target =
+    service && (typeof service === "object" || typeof service === "function")
+      ? (service as Record<PropertyKey, unknown>)
+      : {};
+
+  return new Proxy(target, {
+    get(proxyTarget, prop) {
+      if (prop === "pickRoot") {
+        return async (_options?: unknown): Promise<void> => {
+          await pickWorkspaceRootWithDialog();
+        };
+      }
+
+      if (prop === "chooseDirectory") {
+        return async (): Promise<string | null> => {
+          return await openSelectWorkspaceRootDialog({
+            listDirectory: requestWorkspaceDirectoryEntries,
+            mode: "pick",
+          });
+        };
+      }
+
+      if (prop === "addRoot") {
+        return async (options?: unknown): Promise<unknown> => {
+          const originalAddRoot = Reflect.get(
+            proxyTarget,
+            "addRoot",
+            proxyTarget,
+          );
+          if (typeof originalAddRoot !== "function") {
+            return undefined;
+          }
+
+          if (
+            isRecord(options) &&
+            typeof options.root === "string" &&
+            options.root.trim().length > 0
+          ) {
+            return await originalAddRoot.call(proxyTarget, options);
+          }
+
+          const root = await openSelectWorkspaceRootDialog({
+            listDirectory: requestWorkspaceDirectoryEntries,
+            mode: "add",
+          });
+          if (!root) {
+            return undefined;
+          }
+
+          return await originalAddRoot.call(proxyTarget, {
+            ...(isRecord(options) ? options : {}),
+            root,
+          });
+        };
+      }
+
+      return Reflect.get(proxyTarget, prop, proxyTarget);
+    },
+  });
+}
+
+function wrapProjectlessWorkspaceService(service: unknown): unknown {
+  if (
+    !service ||
+    (typeof service !== "object" && typeof service !== "function")
+  ) {
+    return service;
+  }
+
+  const target = service as Record<PropertyKey, unknown>;
+  return new Proxy(target, {
+    get(proxyTarget, prop) {
+      if (prop === "chooseDirectory") {
+        return async (): Promise<string | null> => {
+          return await openSelectWorkspaceRootDialog({
+            listDirectory: requestWorkspaceDirectoryEntries,
+            mode: "pick",
+          });
+        };
+      }
+
+      return Reflect.get(proxyTarget, prop, proxyTarget);
+    },
+  });
+}
+
 const themeMediaQuery = matchMedia("(prefers-color-scheme: dark)");
 const buildFlavor: "prod" | "dev" | "agent" | string = "prod";
 
@@ -470,6 +573,18 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
           await navigator.clipboard.writeText(text);
         },
       },
+    },
+    wrapServices(appServices) {
+      return {
+        ...appServices,
+        ...electronShim.services,
+        desktopWorkspace: wrapDesktopWorkspaceService(
+          appServices.desktopWorkspace,
+        ),
+        projectlessWorkspace: wrapProjectlessWorkspaceService(
+          appServices.projectlessWorkspace,
+        ),
+      };
     },
     overrideAdapter: {
       getGateOverride(evaluation) {
@@ -541,16 +656,7 @@ export const ipcRenderer = {
         isRecord(args[0]) &&
         args[0].type === "electron-pick-workspace-root-option"
       ) {
-        return openSelectWorkspaceRootDialog({
-          listDirectory: requestWorkspaceDirectoryEntries,
-          mode: "pick",
-        }).then((root) => {
-          if (root) {
-            emitRendererEvent("codex_desktop:message-for-view", [
-              { type: "workspace-root-option-picked", root },
-            ]);
-          }
-        });
+        return pickWorkspaceRootWithDialog();
       }
 
       if (isUnhandledAddWorkspaceRootOptionMessage(args[0])) {

@@ -4,11 +4,11 @@ export function UpIcon(): React.ReactElement {
   return (
     <svg
       aria-hidden="true"
-      className={["icon-2xs"].join(" ")}
+      className="icon-xs shrink-0"
       fill="none"
-      height="20"
+      height="16"
       viewBox="0 0 20 20"
-      width="20"
+      width="16"
       xmlns="http://www.w3.org/2000/svg"
     >
       <path
