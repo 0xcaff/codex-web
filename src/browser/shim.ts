@@ -415,21 +415,6 @@ function isUnhandledAddWorkspaceRootOptionMessage(value: unknown): value is {
   );
 }
 
-function isOpenInBrowserMessage(value: unknown): value is {
-  type: "open-in-browser";
-  url: string;
-} {
-  return (
-    isRecord(value) &&
-    value.type === "open-in-browser" &&
-    typeof value.url === "string"
-  );
-}
-
-async function openLink({ url }: { url: string }): Promise<void> {
-  window.open(url, "_blank", "noopener,noreferrer");
-}
-
 function requestWorkspaceDirectoryEntries(
   directoryPath: string | null,
 ): Promise<WorkspaceDirectoryEntries> {
@@ -483,7 +468,9 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
         },
         desktopWindow: {
           ...services.desktopWindow,
-          openLink,
+          async openLink({ url }: { url: string }): Promise<void> {
+            window.open(url, "_blank", "noopener,noreferrer");
+          },
         },
       };
     },
@@ -543,11 +530,6 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
 export const ipcRenderer = {
   invoke(channel: string, ...args: unknown[]): Promise<unknown> {
     if (channel === "codex_desktop:message-from-view" && args.length === 1) {
-      if (isOpenInBrowserMessage(args[0])) {
-        // Forwarding this request would also open Desktop's browser panel.
-        return openLink(args[0]);
-      }
-
       if (isLocalFilePickerMessage(args[0])) {
         return handleLocalFilePickerMessage(args[0]);
       }
