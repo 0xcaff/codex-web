@@ -1,14 +1,20 @@
 --- a/webview/assets/async/448563.6989a96064.js
 +++ b/webview/assets/async/448563.6989a96064.js
-@@ -418841,7 +418841,10 @@
+@@ -418839,10 +418839,13 @@
+       eO = n("GaA7");
+     async function eR() {
        var e;
-       ((0, p.x_)(),
-         (0, eO.setAppHost)((0, eP.o)(ew)),
+-      ((0, p.x_)(),
+-        (0, eO.setAppHost)((0, eP.o)(ew)),
 -        (0, eO.setAppServices)(await eO.appHost.services),
-+        (0, eO.setAppServices)({
-+          ...(await eO.appHost.services),
-+          ...window.__ELECTRON_SHIM__?.services,
-+        }),
-         null != (e = eO.appServices.applicationMenu) &&
+-        null != (e = eO.appServices.applicationMenu) &&
++      (0, p.x_)();
++      (0, eO.setAppHost)((0, eP.o)(ew));
++      const services = await eO.appHost.services;
++      (0, eO.setAppServices)(
++        window.__ELECTRON_SHIM__?.overrideAppServices(services) ?? services,
++      );
++      (null != (e = eO.appServices.applicationMenu) &&
            (window.showNativeContextMenu = async (t, n) => {
              let r = { stack: [], error: void 0, hasError: !1 };
+             try {

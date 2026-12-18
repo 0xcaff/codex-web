@@ -117,8 +117,13 @@ type StatsigGateEvaluation = {
   [key: string]: unknown;
 };
 
+type AppServices = {
+  [name: string]: unknown;
+  desktopWindow?: Record<string, unknown>;
+};
+
 type ElectronShimState = {
-  services?: Record<string, unknown>;
+  overrideAppServices: (services: AppServices) => AppServices;
   initialRoute?: string;
   initialSidebarState?: boolean;
   closeSidebar?: () => void;
@@ -421,6 +426,10 @@ function isOpenInBrowserMessage(value: unknown): value is {
   );
 }
 
+async function openLink({ url }: { url: string }): Promise<void> {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function requestWorkspaceDirectoryEntries(
   directoryPath: string | null,
 ): Promise<WorkspaceDirectoryEntries> {
@@ -461,15 +470,22 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
 
   const electronShim: ElectronShimState = {
     // Keep device-local services in the browser while forwarding other services to the host.
-    services: {
-      clipboard: {
-        async readText(): Promise<string> {
-          return navigator.clipboard.readText();
+    overrideAppServices(services) {
+      return {
+        ...services,
+        clipboard: {
+          async readText(): Promise<string> {
+            return navigator.clipboard.readText();
+          },
+          async writeText(text: string): Promise<void> {
+            await navigator.clipboard.writeText(text);
+          },
         },
-        async writeText(text: string): Promise<void> {
-          await navigator.clipboard.writeText(text);
+        desktopWindow: {
+          ...services.desktopWindow,
+          openLink,
         },
-      },
+      };
     },
     overrideAdapter: {
       getGateOverride(evaluation) {
@@ -528,9 +544,8 @@ export const ipcRenderer = {
   invoke(channel: string, ...args: unknown[]): Promise<unknown> {
     if (channel === "codex_desktop:message-from-view" && args.length === 1) {
       if (isOpenInBrowserMessage(args[0])) {
-        window.open(args[0].url, "_blank", "noopener,noreferrer");
         // Forwarding this request would also open Desktop's browser panel.
-        return Promise.resolve();
+        return openLink(args[0]);
       }
 
       if (isLocalFilePickerMessage(args[0])) {
