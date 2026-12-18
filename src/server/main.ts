@@ -35,20 +35,17 @@ type RendererToMainMessage =
       requestId: string;
       channel: string;
       args: unknown[];
-      sourceUrl: string;
     }
   | {
       type: "ipc-renderer-send";
       channel: string;
       args: unknown[];
-      sourceUrl: string;
     }
   | {
       type: "ipc-renderer-post-message";
       channel: string;
       message: unknown;
       portIds: string[];
-      sourceUrl?: string;
     }
   | {
       type: "message-port-message";

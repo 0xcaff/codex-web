@@ -46,10 +46,10 @@ part to change. the patches today are mostly around routing, urls, page title,
 pwa and mobile behavior.
 
 to connect the ipc from the renderer process to the main process, we use a
-websocket for most messages intercepting and handing a small handful of messages
-directly (file picker, workspace picker). today, the remaining parts of shim are
-for connecting the in memory router to the browser history and setting up the
-sidebar behavior on mobile.
+websocket. the shim overrides desktop services that need to run in the browser,
+including external link opening, clipboard access, file uploads and workspace
+selection. it also connects the in memory router to the browser history and sets
+up the sidebar behavior on mobile.
 
 the ipc websocket is hosted by [main.ts](./src/server/main.ts). this process
 binds a port and listens for incoming websocket connections. it also shims
