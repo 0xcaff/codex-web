@@ -5,8 +5,9 @@ import {
   mapMemoryPathToBrowserPath,
 } from "./routes";
 import {
-  handleLocalFilePickerMessage,
-  isLocalFilePickerMessage,
+  pickBrowserFiles,
+  type PickFilesRequest,
+  type PickedFile,
 } from "./files";
 import {
   openSelectWorkspaceRootDialog,
@@ -101,13 +102,8 @@ const RECONNECT_DELAY_MS = 1_000;
 
 type MemoryNavigationChange = {
   action: "POP" | "PUSH" | "REPLACE";
-  delta: number;
   location: {
-    hash: string;
-    key: string;
     pathname: string;
-    search: string;
-    state: unknown;
   };
 };
 
@@ -117,9 +113,19 @@ type StatsigGateEvaluation = {
   [key: string]: unknown;
 };
 
+type AddWorkspaceRootOptions = {
+  root?: string;
+  name?: string;
+  openInNewChat?: boolean;
+};
+
 type AppServices = {
   [name: string]: unknown;
   desktopWindow?: Record<string, unknown>;
+  desktopWorkspace: Record<string, unknown> & {
+    addRoot(options: AddWorkspaceRootOptions): Promise<void>;
+  };
+  fileAttachments: object;
 };
 
 type ElectronShimState = {
@@ -171,7 +177,7 @@ function unimplemented(method: string): never {
   throw new Error(`[electron-stub] ${method} is not implemented`);
 }
 
-export function emitRendererEvent(
+function emitRendererEvent(
   channel: string,
   args: unknown[],
   ports: MessagePort[] = [],
@@ -372,46 +378,12 @@ function nextRequestId(): string {
   return `ipc_bridge_${requestCounter}`;
 }
 
-function invokeMain(channel: string, args: unknown[]): Promise<unknown> {
-  const requestId = nextRequestId();
-  return new Promise((resolve, reject) => {
-    pendingInvokes.set(requestId, { resolve, reject });
-    enqueueMessage({
-      type: "ipc-renderer-invoke",
-      requestId,
-      channel,
-      args,
-    });
-  });
-}
-
-function addIpcListener(channel: string, listener: IpcListener): void {
-  const listeners = rendererListeners.get(channel) ?? new Set<IpcListener>();
-  listeners.add(listener);
-  rendererListeners.set(channel, listeners);
-}
-
 function shouldCloseSidebarForMemoryPath(path: string): boolean {
   return (
     path === "/" ||
     path.startsWith("/local/") ||
     path === "/skills" ||
     path === "/automations"
-  );
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-function isUnhandledAddWorkspaceRootOptionMessage(value: unknown): value is {
-  root?: unknown;
-  type: "electron-add-new-workspace-root-option";
-} {
-  return (
-    isRecord(value) &&
-    value.type === "electron-add-new-workspace-root-option" &&
-    typeof value.root !== "string"
   );
 }
 
@@ -430,8 +402,31 @@ function requestWorkspaceDirectoryEntries(
   });
 }
 
+async function pickFiles(options: PickFilesRequest = {}): Promise<PickedFile[]> {
+  if (options.kind !== "directory") {
+    return pickBrowserFiles(options);
+  }
+
+  const folder = await openSelectWorkspaceRootDialog({
+    listDirectory: requestWorkspaceDirectoryEntries,
+    mode: "pick",
+  });
+  if (!folder) {
+    return [];
+  }
+
+  const separator = folder.startsWith("/") ? "/" : "\\";
+  return [
+    {
+      label: folder.split(separator).filter(Boolean).at(-1) ?? folder,
+      path: folder.endsWith(separator) ? folder : folder + separator,
+      fsPath: folder,
+    },
+  ];
+}
+
 const themeMediaQuery = matchMedia("(prefers-color-scheme: dark)");
-const buildFlavor: "prod" | "dev" | "agent" | string = "prod";
+const buildFlavor = "prod";
 
 Object.assign(globalThis, {
   process: {
@@ -472,6 +467,45 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
             window.open(url, "_blank", "noopener,noreferrer");
           },
         },
+        desktopWorkspace: {
+          ...services.desktopWorkspace,
+          async addRoot(options: AddWorkspaceRootOptions = {}): Promise<void> {
+            const root =
+              options.root ??
+              (await openSelectWorkspaceRootDialog({
+                listDirectory: requestWorkspaceDirectoryEntries,
+                mode: "add",
+              }));
+            if (!root) {
+              emitRendererEvent("codex_desktop:message-for-view", [
+                { type: "workspace-root-option-add-canceled" },
+              ]);
+              return;
+            }
+
+            await services.desktopWorkspace.addRoot({ ...options, root });
+          },
+          async pickRoot(): Promise<void> {
+            const root = await openSelectWorkspaceRootDialog({
+              listDirectory: requestWorkspaceDirectoryEntries,
+              mode: "pick",
+            });
+            if (root) {
+              emitRendererEvent("codex_desktop:message-for-view", [
+                { type: "workspace-root-option-picked", root },
+              ]);
+            }
+          },
+        },
+        // The RPC stub exposes its methods through property access.
+        fileAttachments: new Proxy(services.fileAttachments, {
+          get(target, property, receiver) {
+            if (property === "pickFiles") {
+              return pickFiles;
+            }
+            return Reflect.get(target, property, receiver);
+          },
+        }),
       };
     },
     overrideAdapter: {
@@ -529,65 +563,22 @@ window.__ELECTRON_SHIM__ = ((): ElectronShimState => {
 
 export const ipcRenderer = {
   invoke(channel: string, ...args: unknown[]): Promise<unknown> {
-    if (channel === "codex_desktop:message-from-view" && args.length === 1) {
-      if (isLocalFilePickerMessage(args[0])) {
-        return handleLocalFilePickerMessage(args[0]);
-      }
-
-      if (
-        isRecord(args[0]) &&
-        args[0].type === "electron-pick-workspace-root-option"
-      ) {
-        return openSelectWorkspaceRootDialog({
-          listDirectory: requestWorkspaceDirectoryEntries,
-          mode: "pick",
-        }).then((root) => {
-          if (root) {
-            emitRendererEvent("codex_desktop:message-for-view", [
-              { type: "workspace-root-option-picked", root },
-            ]);
-          }
-        });
-      }
-
-      if (isUnhandledAddWorkspaceRootOptionMessage(args[0])) {
-        const message = args[0];
-        return openSelectWorkspaceRootDialog({
-          listDirectory: requestWorkspaceDirectoryEntries,
-        }).then((root) => {
-          if (!root) {
-            return undefined;
-          }
-
-          return invokeMain(channel, [{ ...message, root }]);
-        });
-      }
-    }
-
-    return invokeMain(channel, args);
+    const requestId = nextRequestId();
+    return new Promise((resolve, reject) => {
+      pendingInvokes.set(requestId, { resolve, reject });
+      enqueueMessage({
+        type: "ipc-renderer-invoke",
+        requestId,
+        channel,
+        args,
+      });
+    });
   },
   on(channel: string, listener: IpcListener): unknown {
-    addIpcListener(channel, listener);
+    const listeners = rendererListeners.get(channel) ?? new Set<IpcListener>();
+    listeners.add(listener);
+    rendererListeners.set(channel, listeners);
     return this;
-  },
-  once(channel: string, listener: IpcListener): unknown {
-    const wrapped: IpcListener = (event, ...args) => {
-      this.removeListener(channel, wrapped);
-      listener(event, ...args);
-    };
-    addIpcListener(channel, wrapped);
-    return this;
-  },
-  addListener(channel: string, listener: IpcListener): unknown {
-    addIpcListener(channel, listener);
-    return this;
-  },
-  removeListener(channel: string, listener: IpcListener): unknown {
-    rendererListeners.get(channel)?.delete(listener);
-    return this;
-  },
-  off(channel: string, listener: IpcListener): unknown {
-    return this.removeListener(channel, listener);
   },
   send(channel: string, ...args: unknown[]): void {
     enqueueMessage({
@@ -633,41 +624,6 @@ export const ipcRenderer = {
         },
         initialSwitchStatus: null,
       };
-    }
-
-    if (channel === "codex_desktop:get-build-flavor") {
-      return buildFlavor;
-    }
-
-    if (channel === "codex_desktop:get-uses-owl-app-shell") {
-      return false;
-    }
-
-    if (channel === "codex_desktop:get-shared-object-snapshot") {
-      return {
-        host_config: { id: "local", display_name: "Local", kind: "local" },
-        remote_ssh_connections: [],
-        remote_wsl_connections: [],
-        remote_control_connections_state: {
-          available: false,
-          accessRequired: false,
-          authRequired: false,
-          clientAuthorized: false,
-        },
-        local_remote_control_client_id: null,
-        pending_worktrees: [],
-      };
-    }
-
-    if (
-      channel === "codex_desktop:get-initial-sidebar-bootstrap" ||
-      channel === "codex_desktop:take-initial-switch-status"
-    ) {
-      return null;
-    }
-
-    if (channel === "codex_desktop:get-system-theme-variant") {
-      return themeMediaQuery.matches ? "dark" : "light";
     }
 
     return unimplemented(`ipcRenderer.sendSync(${channel})`);
